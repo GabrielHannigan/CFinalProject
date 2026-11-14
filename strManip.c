@@ -30,10 +30,10 @@ void trim(char *str){
 }
 
 // String Cut
-char *str_cut(char *str, int start, int end){
+char *strCut(char *str, int start, int end){
     // OR statements to do safety check to make sure it can work
     if(str == NULL || start < 0 || end < start || 
-        (size_t)start <= strlen(str)){
+        (size_t)start >= strlen(str) || (size_t)end >= strlen(str)){
             return NULL;
         }
 
@@ -47,7 +47,7 @@ char *subStr = (char*) malloc (length + 1);
         }
 // Make a copy of string seg and store in new buffer
 int i;
-    for(i = 0; i < length && str[start + i] != '\0'; i++){
+    for(i = 0; (start + i) <= end && str[start + i] != '\0'; i++){
         subStr[i] = str[start + i];
     }
     //end at end of line char
