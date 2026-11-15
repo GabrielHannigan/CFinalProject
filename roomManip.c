@@ -2,12 +2,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <time.h>
 #include "roomManip.h"
 #include "strManip.h"
 
 
 // create room struct
-Room *createRoom(const char *name, const char *code, const char *desc){
+Room *roomCreate(Room *room){
     Room *newRoom = (Room*) malloc(sizeof(Room));
     //catch in case room is null 
     if(newRoom == NULL){
@@ -15,15 +16,10 @@ Room *createRoom(const char *name, const char *code, const char *desc){
         return NULL;
     }
 
-    //mem allocation for string name code and desc
-    newRoom->name = malloc(strlen(name) + 1);
-    if (newRoom->name) strcpy(newRoom->name, name);
-
-    newRoom->code = malloc(strlen(code) + 1);
-    if (newRoom->code) strcpy(newRoom->code, code);
-
-    newRoom->desc = malloc(strlen(desc) + 1);
-    if (newRoom->desc) strcpy(newRoom->desc, desc);
+    //copies str to get name code and desc
+    strcpy(newRoom->name, room->name);
+    strcpy(newRoom->code, room->code);
+    strcpy(newRoom->desc, room->desc);
 
     //sets starting directions to null
     newRoom->North = NULL;
@@ -37,81 +33,158 @@ Room *createRoom(const char *name, const char *code, const char *desc){
 
 }
 
-Room *createDungeon(const char *filename) {
+//read room funt
+Room *readRoomFile(const char *filename, int *size) {
+    //opens file to read only
     FILE *file = fopen(filename, "r");
     if (file == NULL) {
-        printf("File couldn't open %s", filename);
         return NULL;
     }
 
+    int capacity = 20;
+    int count = 0;
+//mem pointer
+Room *rooms = (Room*)malloc(capacity *sizeof(Room));
+    
+    //mem alloc for these variables
     char line[512];
-    Room *startingRoom = NULL;
-
     char name[256] = "";
     char code[64] = "";
     char desc[512] = "";
 
     while (fgets(line, sizeof(line), file) != NULL) {
-        // Strip trailing newline and carriage return characters (\n or \r)
-        int i = 0;
-        while (line[i] != '\0') {
-            if (line[i] == '\n' || line[i] == '\r') {
-                line[i] = '\0';
-                break;
-            }
-            i++;
-        }
-
-        // Skip empty lines or comments
-        if (strlen(line) == 0 || line[0] == '#') {
-            continue;
-        }
-
-        //checks for colons and looks after
+        // scans str for return or new line and adds end of line char
+        line[strcspn(line, "\r\n")] = '\0';
+        //scans str for specific char of colon
         char *colon = strchr(line, ':');
-        if (colon != NULL) {
+        //if logic to handle colon and give it an end of str char
+    if (colon != NULL) {
             *colon = '\0';
-            //sets a key at line and a value at 1 passed the colon
-            char *key = line;
-            char *value = colon + 1;
+        char *key = line;
+        char *value = colon + 1;
 
-            //trims key and val
-            trim(key);
-            trim(value);
-
-            // Convert key to lowercase for case-insensitive matching
-            for (int j = 0; key[j] != '\0'; j++) {
-                key[j] = tolower((unsigned char)key[j]);
+    
+    //while loop checking if val is a space or tab
+    while (*value == ' ' || *value == '\t') {
+            value++;
             }
 
-           //gets name 
-            if (strstr(key, "name") != NULL) {
-                strncpy(name, value, sizeof(name) - 1);
-            } 
-            //gets code
-            else if (strstr(key, "code") != NULL) {
-                strncpy(code, value, sizeof(code) - 1);
-            } 
-            //gets description
-            else if (strstr(key, "description") != NULL) {
-                strncpy(desc, value, sizeof(desc) - 1);
-
-                //creates new room with name code and desc
-                Room *newRoom = createRoom(name, code, desc);
-                if (startingRoom == NULL) {
-                    startingRoom = newRoom;
-                }
-
-                //clears for next room
-                name[0] = '\0';
-                code[0] = '\0';
-                desc[0] = '\0';
+    // checks for lower case
+    for (int j = 0; key[j] != '\0'; j++) {
+            key[j] = tolower((unsigned char)key[j]);
             }
+    //looks for name, code, descrition in file
+    if (strstr(key, "name") != NULL) {
+        strncpy(name, value, sizeof(name) - 1);
+            } 
+    else if (strstr(key, "code") != NULL) {
+            strncpy(code, value, sizeof(code) - 1);
+            } 
+    else if (strstr(key, "description") != NULL) {
+            strncpy(desc, value, sizeof(desc) - 1);
+
+    // adds room to array
+    if (count >= capacity) {
+        //doubles size of array
+        capacity *= 2;
+        //mem realloc
+        Room *temp = (Room *)realloc(rooms, capacity * sizeof(Room));
+    if (temp == NULL) {
+        //close file and free mem
+        fclose(file);
+        free(rooms);
+        return NULL;
+        }
+        rooms = temp;
+            }
+        //stores data in array
+        strcpy(rooms[count].name, name);
+        strcpy(rooms[count].code, code);
+        strcpy(rooms[count].desc, desc);
+                
+        // init direction pointers
+        rooms[count].North = NULL;
+        rooms[count].East = NULL;
+        rooms[count].South = NULL;
+        rooms[count].West = NULL;
+        //moves pointer ahead
+        count++;
+
+        // reset buffers
+        name[0] = '\0';
+        code[0] = '\0';
+        desc[0] = '\0';
             }
         }
-    
-        //closes file returns starting room
-        fclose(file);
-        return startingRoom;
     }
+
+
+    fclose(file);
+    //updates pointers so main knows how many rooms in array
+    *size = count;
+    return rooms;
+}
+
+//creates create dungeon function
+Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize) {
+    //if array or dungeon size = zero return null
+    if (arraySize <= 0 || dungeonSize <= 0) return NULL;
+
+    //seed random unsigned or positive number using time to "randomize" a random int
+    srand((unsigned int)time(NULL));
+
+    //room pointers set to null
+    Room *startRoom = NULL;
+    Room *prevRoom = NULL;
+
+    //for loop to increment i
+    for (int i = 0; i < dungeonSize; i++) {
+        //picks rand elem from array safely       
+        int randomIndex = rand() % arraySize;
+        // makes a heap copy of rand selected room
+        Room *newRoom = roomCreate(&roomArray[randomIndex]);
+
+        if (startRoom == NULL) {
+            startRoom = newRoom;
+        } else {
+            //ability to move forward or back rooms
+            prevRoom->East = newRoom;
+            newRoom->West = prevRoom;
+        }
+        prevRoom = newRoom;
+    }
+
+    return startRoom;
+}
+//function to print dungeon
+void printDungeon(Room *startRoom) {
+    //current room pointer
+    Room *current = startRoom;
+    int index = 1;
+    //display room details while there is a room to display
+    while (current != NULL) {
+        printf("Room %d:\n", index++);
+        printf("  Name: %s\n", current->name);
+        printf("  Code: %s\n", current->code);
+        printf("  Desc: %s\n", current->desc);
+        printf("--------------------\n");
+        
+        //moves to next room 
+        current = current->East;
+    }
+}
+
+//delete dungeon function
+void deleteDungeon(Room *startRoom) {
+    //pointer current
+    Room *current = startRoom;
+    while (current != NULL) {
+        //brings pointer to next room
+        Room *nextRoom = current->East;
+       //frees current room
+        free(current);                  
+       //move ahead
+        current = nextRoom;            
+    }
+}
 

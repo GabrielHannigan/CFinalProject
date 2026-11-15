@@ -4,21 +4,21 @@
 
 //makes a room struct
 typedef struct Room{
-    char *name;
-    char *code;
-    char *desc;
+    char name[256];
+    char code[64];
+    char desc[1000];
 
     //directions of which possible to go
     struct Room *North;
     struct Room *South;
     struct Room *East;
     struct Room *West;
-
 } Room;
 
-Room *createRoom(const char *name, const char *code, const char *desc);
-Room *createDungeon(const char *filename);
-void printDungeon(Room *startingRoom);
-void deleteDungeon(Room *startingRoom);
+Room *readRoomFile(const char *filename, int *size);
+Room *roomCreate(Room *room);
+Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize);
+void printDungeon(Room *startRoom);
+void deleteDungeon(Room *startRoom);
 
 #endif
