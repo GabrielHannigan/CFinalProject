@@ -2,11 +2,13 @@
 #define ROOMMANIP_H
 
 
+//makes a room struct
 typedef struct Room{
     char *name;
     char *code;
     char *desc;
 
+    //directions of which possible to go
     struct Room *North;
     struct Room *South;
     struct Room *East;
