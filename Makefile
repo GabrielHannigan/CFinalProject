@@ -1,4 +1,4 @@
-dungeon: main.c strManip.c roomManip.c
+dungeon: main.c strManip.c roomManip.c menuMake.c
 	gcc -Wall -std=c99 main.c strManip.c roomManip.c -o dungeon
 
 clean:

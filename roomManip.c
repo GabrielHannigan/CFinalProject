@@ -5,6 +5,15 @@
 #include <time.h>
 #include "roomManip.h"
 #include "strManip.h"
+#define AC_BLACK "\x1b[30m"
+#define AC_RED "\x1b[31m"
+#define AC_GREEN "\x1b[32m"
+#define AC_YELLOW "\x1b[33m"
+#define AC_BLUE "\x1b[34m"
+#define AC_MAGENTA "\x1b[35m"
+#define AC_CYAN "\x1b[36m"
+#define AC_WHITE "\x1b[37m"
+#define AC_NORMAL "\x1b[m"
 
 
 // create room struct
@@ -163,11 +172,11 @@ void printDungeon(Room *startRoom) {
     int index = 1;
     //display room details while there is a room to display
     while (current != NULL) {
-        printf("Room %d:\n", index++);
-        printf("  Name: %s\n", current->name);
-        printf("  Code: %s\n", current->code);
-        printf("  Desc: %s\n", current->desc);
-        printf("--------------------\n");
+        printf("\033[0;32mRoom %d:\n", index++);
+        printf("\033[0;36mName: %s\n", current->name);
+        printf("\033[0;36mCode: %s\n", current->code);
+        printf("\033[0;33mDesc: %s\n", current->desc);
+        printf("\033[0;34m--------------------\n");
         
         //moves to next room 
         current = current->East;
@@ -188,3 +197,6 @@ void deleteDungeon(Room *startRoom) {
     }
 }
 
+void saveHighScores(const char){
+
+}

@@ -1,5 +1,6 @@
 #ifndef ROOMMANIP_H
 #define ROOMMANIP_H
+#define HIGH_SCORE
 
 
 //makes a room struct
@@ -20,5 +21,14 @@ Room *roomCreate(Room *room);
 Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize);
 void printDungeon(Room *startRoom);
 void deleteDungeon(Room *startRoom);
+
+typedef struct ScoreEntry{
+        char name[64];
+        int roomsCleared;
+        int dungeonSize;
+} ScoreEntry;
+
+void saveHighScores(const char *filename, const char *playerName, int roomsCleared, int dungeonSize);
+void printHighScores(const char *filename);
 
 #endif
