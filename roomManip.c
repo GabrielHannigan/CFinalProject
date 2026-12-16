@@ -5,6 +5,7 @@
 #include <time.h>
 #include "roomManip.h"
 #include "strManip.h"
+#include "character.h"
 #define AC_BLACK "\x1b[30m"
 #define AC_RED "\x1b[31m"
 #define AC_GREEN "\x1b[32m"
@@ -197,6 +198,53 @@ void deleteDungeon(Room *startRoom) {
     }
 }
 
-void saveHighScores(const char){
+void saveHighScores(const char *filename, const char *playerName, int roomsCleared, int dungeonSize){
+    FILE *file = fopen(filename, "a");
+    if(file == NULL){
+        printf("Could not open High Scores");
+        return;
+    }
 
+    fprintf(file, "%s,%d,%d\n", playerName, roomsCleared, dungeonSize);
+    fclose(file);
+}
+
+void printHighScores(const char *filename){
+    FILE *file = fopen(filename, "r");
+    if (file == NULL){
+        printf("\nNo High Scores\n");
+        return;
+    }
+
+    char line[256];
+    int rank = 1;
+
+    printf("\nMOST ROOMS CLEARED!\n");
+    while(fgets(line, sizeof(line), file)!= NULL){
+        char *name = strtok(line, ",");
+        char *clearedStr = strtok(NULL, ",");
+        char *totalRoomsStr = strtok(NULL, ",\n");
+
+        if (name != NULL && clearedStr != NULL && totalRoomsStr != NULL){
+            int cleared = atoi(clearedStr);
+            int totalRooms = atoi(totalRoomsStr);
+            printf("%d. %s - %d rooms cleared\n", rank++, name, cleared);
+        }
+    }
+
+    if (rank == 1){
+        printf("No High Scores yet.\n");
+    }
+    fclose(file);
+
+}
+
+int playDungeon(Tombstone **tombstone, int dungeonSize){
+    if (tombstone == NULL || dungeonSize <= 0){
+        return 0;
+    }
+    int roomsCleared = 0;
+    Character player = {"Player", 50, 100, 12};
+
+    return roomsCleared;
 }

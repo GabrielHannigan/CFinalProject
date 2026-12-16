@@ -31,4 +31,11 @@ typedef struct ScoreEntry{
 void saveHighScores(const char *filename, const char *playerName, int roomsCleared, int dungeonSize);
 void printHighScores(const char *filename);
 
+typedef struct Tombstone{
+    Room *room;
+    int vaild;
+} Tombstone;
+
+
+
 #endif
