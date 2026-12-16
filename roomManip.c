@@ -44,101 +44,116 @@ Room *roomCreate(Room *room){
 }
 
 //read room funt
-Room *readRoomFile(const char *filename, int *size) {
-    //opens file to read only
+Room **readRoomFile(const char *filename, int *size) {
+    if (filename == NULL) {
+        return NULL;
+    }
+
     FILE *file = fopen(filename, "r");
     if (file == NULL) {
         return NULL;
     }
 
-    int capacity = 20;
+    int capacity = 4;
     int count = 0;
-//mem pointer
-Room *rooms = (Room*)malloc(capacity *sizeof(Room));
-    
-    //mem alloc for these variables
+
+
+Room **rooms = malloc(capacity * sizeof(*rooms));
+    if (rooms == NULL) {
+        fclose(file);
+        return NULL;
+    }
+
     char line[512];
     char name[256] = "";
     char code[64] = "";
     char desc[512] = "";
 
     while (fgets(line, sizeof(line), file) != NULL) {
-        // scans str for return or new line and adds end of line char
         line[strcspn(line, "\r\n")] = '\0';
-        //scans str for specific char of colon
         char *colon = strchr(line, ':');
-        //if logic to handle colon and give it an end of str char
-    if (colon != NULL) {
+        if (colon != NULL) {
             *colon = '\0';
-        char *key = line;
-        char *value = colon + 1;
+            char *key = line;
+            char *value = colon + 1;
 
-    
-    //while loop checking if val is a space or tab
-    while (*value == ' ' || *value == '\t') {
-            value++;
+            while (*value == ' ' || *value == '\t') {
+                value++;
             }
 
-    // checks for lower case
-    for (int j = 0; key[j] != '\0'; j++) {
-            key[j] = tolower((unsigned char)key[j]);
+            for (int j = 0; key[j] != '\0'; j++) {
+                key[j] = tolower((unsigned char)key[j]);
             }
-    //looks for name, code, descrition in file
-    if (strstr(key, "name") != NULL) {
-        strncpy(name, value, sizeof(name) - 1);
-            } 
-    else if (strstr(key, "code") != NULL) {
-            strncpy(code, value, sizeof(code) - 1);
-            } 
-    else if (strstr(key, "description") != NULL) {
-            strncpy(desc, value, sizeof(desc) - 1);
 
-    // adds room to array
-    if (count >= capacity) {
-        //doubles size of array
-        capacity *= 2;
-        //mem realloc
-        Room *temp = (Room *)realloc(rooms, capacity * sizeof(Room));
-    if (temp == NULL) {
-        //close file and free mem
-        fclose(file);
-        free(rooms);
-        return NULL;
+            if (strstr(key, "name") != NULL) {
+                strncpy(name, value, sizeof(name) - 1);
+                name[sizeof(name) - 1] = '\0';
+            } else if (strstr(key, "code") != NULL) {
+                strncpy(code, value, sizeof(code) - 1);
+                code[sizeof(code) - 1] = '\0';
+            } else if (strstr(key, "description") != NULL) {
+                strncpy(desc, value, sizeof(desc) - 1);
+                desc[sizeof(desc) - 1] = '\0';
+            }
         }
-        rooms = temp;
-            }
-        //stores data in array
-        strcpy(rooms[count].name, name);
-        strcpy(rooms[count].code, code);
-        strcpy(rooms[count].desc, desc);
-                
-        // init direction pointers
-        rooms[count].North = NULL;
-        rooms[count].East = NULL;
-        rooms[count].South = NULL;
-        rooms[count].West = NULL;
-        //moves pointer ahead
-        count++;
 
-        // reset buffers
-        name[0] = '\0';
-        code[0] = '\0';
-        desc[0] = '\0';
+    if (name[0] != '\0' && code[0] != '\0' && desc[0] != '\0') {
+            
+    if (count >= capacity) {
+        capacity *= 2;
+                
+    Room **temp = realloc(rooms, capacity * sizeof(*temp));
+        if (temp == NULL) {
+        for (int i = 0; i < count; i++) {
+            free(rooms[i]);
+        }
+        free(rooms);
+        fclose(file);
+        return NULL;
+                }
+    rooms = temp;
             }
+
+            Room *room = malloc(sizeof(*room));
+            if (room == NULL) {
+                for (int i = 0; i < count; i++) {
+                    free(rooms[i]);
+                }
+                free(rooms);
+                fclose(file);
+                return NULL;
+            }
+
+            strcpy(room->name, name);
+            strcpy(room->code, code);
+            strcpy(room->desc, desc);
+
+            room->North = NULL;
+            room->East = NULL;
+            room->South = NULL;
+            room->West = NULL;
+
+            rooms[count] = room;
+            count++;
+
+            name[0] = '\0';
+            code[0] = '\0';
+            desc[0] = '\0';
         }
     }
 
-
     fclose(file);
-    //updates pointers so main knows how many rooms in array
-    *size = count;
+    if (size != NULL) {
+        *size = count;
+    }
     return rooms;
 }
 
 //creates create dungeon function
-Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize) {
+Room *createDungeon(Room **roomArray, int arraySize, int dungeonSize) {
     //if array or dungeon size = zero return null
-    if (arraySize <= 0 || dungeonSize <= 0) return NULL;
+    if (arraySize <= 0 || dungeonSize <= 0)
+    return NULL;
 
     //seed random unsigned or positive number using time to "randomize" a random int
     srand((unsigned int)time(NULL));
@@ -152,7 +167,7 @@ Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize) {
         //picks rand elem from array safely       
         int randomIndex = rand() % arraySize;
         // makes a heap copy of rand selected room
-        Room *newRoom = roomCreate(&roomArray[randomIndex]);
+        Room *newRoom = roomCreate(roomArray[randomIndex]);
 
         if (startRoom == NULL) {
             startRoom = newRoom;
@@ -246,5 +261,50 @@ int playDungeon(Tombstone **tombstone, int dungeonSize){
     int roomsCleared = 0;
     Character player = {"Player", 50, 100, 12};
 
+    for (int i = 0; i < dungeonSize; i++){
+        if (tombstone[i] == NULL || !tombstone[i]->valid || tombstone[i]->room == NULL){
+        continue;
+        
+    }
+    Room *room = tombstone[i]->room;
+    (void)room;
+    
+    Character enemy = {"Phantasm", 25, 35, 10};
+        if (!runCombat(&player, &enemy)) {
+        printf("You died in room %d!\n Rest in Peace\n", i + 1);
+        break;
+        
+        }
+
+        roomsCleared++;
+    }
+
     return roomsCleared;
+}
+
+Tombstone **createTombstones(Room **roomArray, int arraySize, int dungeonSize) {
+    if (roomArray == NULL || arraySize <= 0 || dungeonSize <= 0) {
+        return NULL;
+    }
+
+    Tombstone **tombstones = malloc((size_t)dungeonSize * sizeof(*tombstones));
+    if (tombstones == NULL) {
+        return NULL;
+    }
+
+    for (int i = 0; i < dungeonSize; i++) {
+        tombstones[i] = malloc(sizeof(*tombstones[i]));
+        if (tombstones[i] == NULL) {
+            for (int j = 0; j < i; j++) {
+                free(tombstones[j]);
+            }
+            free(tombstones);
+            return NULL;
+        }
+
+        tombstones[i]->room = roomArray[i % arraySize];
+        tombstones[i]->valid = 1;
+    }
+
+    return tombstones;
 }

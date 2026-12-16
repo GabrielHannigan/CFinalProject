@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "roomManip.h"
+#include "character.h"
 #include "menuMake.h"
+
 #define AC_BLACK "\x1b[30m"
 #define AC_RED "\x1b[31m"
 #define AC_GREEN "\x1b[32m"
@@ -12,59 +14,70 @@
 #define AC_WHITE "\x1b[37m"
 #define AC_NORMAL "\x1b[m"
 
-
 int main(int argc, char *argv[]) {
-    //checks command line argument
-    
     if (argc < 2) {
-        printf("%sUsage: %s <roomListFile>\n", AC_YELLOW,argv[0]);
+        printf("%sUsage: %s <roomListFile>\n%s", AC_YELLOW, argv[0], AC_NORMAL);
         return 1;
     }
 
-    //variable array size set to zero
     int arraySize = 0;
-    
-    // creates room array from file
-    Room *roomArray = readRoomFile(argv[1], &arraySize);
+    Room **roomArray = readRoomFile(argv[1], &arraySize);
     if (roomArray == NULL || arraySize == 0) {
-        printf("%sFailed to load room.\n", AC_RED);
-        //exits program
+        printf("%sFailed to load room.\n%s", AC_RED, AC_NORMAL);
+        free(roomArray);
         return 1;
     }
 
-    // gets user input for dungeon size
     char inputBuffer[64];
-    printf("%sEnter the size of the dungeon: \n", AC_BLUE);
-    //catch to make sure there is a room and if not display error and free mem and exit
+    printf("%sEnter the size of the dungeon:\n%s", AC_BLUE, AC_NORMAL);
     if (fgets(inputBuffer, sizeof(inputBuffer), stdin) == NULL) {
-        printf("%sInput error.\n", AC_RED);
+        printf("%sInput error.\n%s", AC_RED, AC_NORMAL);
         free(roomArray);
         return 1;
     }
 
-    // makes the str input into an int
     int dungeonSize = atoi(inputBuffer);
-    //catch tp make sure size is an unsigned int
     if (dungeonSize <= 0) {
-        printf("%sInvalid size.\n", AC_BLUE);
+        printf("%sInvalid size.\n%s", AC_BLUE, AC_NORMAL);
         free(roomArray);
         return 1;
     }
 
-    // makes dungeon that size as an array
     Room *dungeonStart = createDungeon(roomArray, arraySize, dungeonSize);
-    //catch to make sure its a valid array and frees mem and exits
     if (dungeonStart == NULL) {
-        printf("%sFailed to make dungeon.\n", AC_RED);
+        printf("%sFailed to make dungeon.\n%s", AC_RED, AC_NORMAL);
         free(roomArray);
         return 1;
     }
 
-    //prints off dungeon
-    printf("%s\n--- Dungeon ---\n", AC_GREEN);
+    printf("%s\n*** Dungeon ***\n%s", AC_GREEN, AC_NORMAL);
     printDungeon(dungeonStart);
 
-    // deletes dungeon and frees mem
+    int choice = 0;
+    do {
+        printf("%s\n1. Play Dungeon\n2. View High Scores\n3. Exit\n%s", AC_CYAN, AC_NORMAL);
+        
+        if (fgets(inputBuffer, sizeof(inputBuffer), stdin) == NULL) {
+            printf("%sInput error.\n%s", AC_RED, AC_NORMAL);
+            break;
+        }
+
+        Tombstone **tombstones = createTombstones(roomArray, arraySize, dungeonSize);
+        choice = atoi(inputBuffer);
+        if (choice == 1) {
+            int roomsCleared = playDungeon(tombstones, dungeonSize);
+            printf("%sRooms cleared: %d\n%s", AC_GREEN, roomsCleared, AC_NORMAL);
+
+        } else if (choice == 2) {
+            printHighScores("highscores.txt");
+        } else if (choice != 3) {
+            printf("%sInvalid choice.\n%s", AC_YELLOW, AC_NORMAL);
+        }
+    } while (choice != 3);
+
+
+  
+
     deleteDungeon(dungeonStart);
     free(roomArray);
 

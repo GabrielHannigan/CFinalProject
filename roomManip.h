@@ -16,9 +16,10 @@ typedef struct Room{
     struct Room *West;
 } Room;
 
-Room *readRoomFile(const char *filename, int *size);
+Room **readRoomFile(const char *filename, int *size);
 Room *roomCreate(Room *room);
-Room *createDungeon(Room *roomArray, int arraySize, int dungeonSize);
+
+Room *createDungeon(Room **roomArray, int arraySize, int dungeonSize);
 void printDungeon(Room *startRoom);
 void deleteDungeon(Room *startRoom);
 
@@ -33,9 +34,10 @@ void printHighScores(const char *filename);
 
 typedef struct Tombstone{
     Room *room;
-    int vaild;
+    int valid;
 } Tombstone;
 
-
+int playDungeon(Tombstone **tombstone, int dungeonSize);
+Tombstone **createTombstones(Room **roomArray, int arraySize, int dungeonSize);
 
 #endif
