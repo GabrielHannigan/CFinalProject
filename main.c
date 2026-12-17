@@ -1,8 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "roomManip.h"
-#include "character.h"
-#include "menuMake.h"
+#include "gameLoopStuff.h"
 
 #define AC_BLACK "\x1b[30m"
 #define AC_RED "\x1b[31m"
@@ -50,9 +49,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    printf("%s\n*** Dungeon ***\n%s", AC_GREEN, AC_NORMAL);
-    printDungeon(dungeonStart);
-
+    char playerName[64];
     int choice = 0;
     do {
         printf("%s\n1. Play Dungeon\n2. View High Scores\n3. Exit\n%s", AC_CYAN, AC_NORMAL);
@@ -62,11 +59,14 @@ int main(int argc, char *argv[]) {
             break;
         }
 
+
         Tombstone **tombstones = createTombstones(roomArray, arraySize, dungeonSize);
         choice = atoi(inputBuffer);
         if (choice == 1) {
-            int roomsCleared = playDungeon(tombstones, dungeonSize);
+            int roomsCleared = playDungeon(tombstones, dungeonSize, playerName, sizeof(playerName));
             printf("%sRooms cleared: %d\n%s", AC_GREEN, roomsCleared, AC_NORMAL);
+            saveHighScores("highscores.txt", playerName, roomsCleared, dungeonSize);
+
 
         } else if (choice == 2) {
             printHighScores("highscores.txt");
@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     } while (choice != 3);
 
 
-  
+    
 
     deleteDungeon(dungeonStart);
     free(roomArray);
