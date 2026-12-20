@@ -7,6 +7,7 @@
 #include "strManip.h"
 #include "gameLoopStuff.h"
 
+//define text colors
 #define AC_BLACK "\x1b[30m"
 #define AC_RED "\x1b[31m"
 #define AC_GREEN "\x1b[32m"
@@ -18,29 +19,36 @@
 #define AC_NORMAL "\x1b[m"
 
 
+//funct to svae highscore to external list
 void saveHighScores(const char *filename, const char *playerName, int roomsCleared, int dungeonSize){
     FILE *file = fopen(filename, "a");
+    //catch if it fails
     if(file == NULL){
         printf("Could not open High Scores");
         return;
     }
-
+    //print to external and close file
     fprintf(file, "%s,%d,%d\n", playerName, roomsCleared, dungeonSize);
     fclose(file);
 }
 
 
+//funct to print high scores
 void printHighScores(const char *filename){
     FILE *file = fopen(filename, "r");
+    //catch if it fails
     if (file == NULL){
         printf("\nNo High Scores\n");
         return;
     }
 
+    //line variable and rank 
     char line[256];
     int rank = 1;
 
+
     printf("\n%sMOST ROOMS CLEARED!\n", AC_GREEN);
+    //looks through file for highscore data uses comma as delimetr
     while(fgets(line, sizeof(line), file)!= NULL){
         char *name = strtok(line, ",");
         char *clearedStr = strtok(NULL, ",");
@@ -51,7 +59,7 @@ void printHighScores(const char *filename){
             printf("%d. %s - %d rooms cleared\n", rank++, name, cleared);
         }
     }
-
+    //fail atch
     if (rank == 1){
         printf("No High Scores yet.\n");
     }
@@ -59,31 +67,37 @@ void printHighScores(const char *filename){
 
 }
 
+//function to prompt user to advance the room
 void waitForContinue(void) {
     char buf[32];
     printf("\n%sPress Enter to move on if you dare...%s", AC_BLUE, AC_NORMAL);
+    //stdin looks for new line char to move the room ahead
     fgets(buf, sizeof(buf), stdin);
 }
 
+
+//function to handle turn based mechanics
 int promptTurnChoice(void) {
     char buf[32];
     int choice = 0;
 
+    //while loop of move options
     while (1) {
         printf("\n%sYour turn:\n  1. Attack\n  2. Heal\n*%s ", AC_YELLOW, AC_NORMAL);
         if (fgets(buf, sizeof(buf), stdin) == NULL) {
             return 1;
         }
+        //fail catch
         if (sscanf(buf, "%d", &choice) == 1 && (choice == 1 || choice == 2)) {
             return choice;
         }
-        printf("%sInvalid choice. Enter 1 (Attack) or 2 (Heal).\n", AC_RED);
+        printf("%sInvalid choice. Enter 1 to Attack or 2 to Heal.\n", AC_RED);
     }
 }
 
 int runTurnCombat(const char *playerName, int *playerHp, int playerMaxHp, int playerAtk, int *healsLeft, const char *enemyName, int *enemyHp, int enemyAtk) {
     while (*playerHp > 0 && *enemyHp > 0) {
-    printf("\n%s HP: %d/%d | Heals: %d  ||  %s HP: %d\n", playerName, *playerHp, playerMaxHp, *healsLeft, enemyName, *enemyHp);
+    printf("\n%s HP: %d/%d * Heals: %d  **  %s HP: %d\n", playerName, *playerHp, playerMaxHp, *healsLeft, enemyName, *enemyHp);
 
     int choice = promptTurnChoice();
 
@@ -143,19 +157,23 @@ void promptPlayerName(char *buffer, size_t size) {
     }
 }
 
+//function to play dungeon
 int playDungeon(Tombstone **tombstones, int dungeonSize, char *playerName, size_t(nameSize)) {
     if (tombstones == NULL || dungeonSize <= 0) {
         return 0;
     }
 
+    //get name
     promptPlayerName(playerName, nameSize);
     
+    //player attributes
     int playerHp = 100;
     int playerMaxHp = 100;
     int playerAtk = 20;
     int healsLeft = 3;
     int roomsCleared = 0;
 
+    //goes through room tombstones incrementally
     for (int i = 0; i < dungeonSize; i++) {
         if (tombstones[i] == NULL || !tombstones[i]->valid || tombstones[i]->room == NULL) {
             continue;
@@ -163,16 +181,18 @@ int playDungeon(Tombstone **tombstones, int dungeonSize, char *playerName, size_
 
         Room *curr = tombstones[i]->room;
 
-        printf("\n*** Room %d of %d: %s ***\n%s\n",
-        
-        i + 1, dungeonSize, curr->code, curr->desc);
+        //display room number
+        printf("\n*** Room %d of %d: %s ***\n%s\n", i + 1, dungeonSize, curr->code, curr->desc);
 
-        const char *enemyName = "Phantasm";
+        //enemy attributes
+        char *enemyName = "Phantasm";
         int enemyHp = 30;
         int enemyAtk = 10;
 
-        int survived = runTurnCombat(playerName, &playerHp, playerMaxHp, playerAtk, &healsLeft,
-                                     enemyName, &enemyHp, enemyAtk);
+
+        //win loss tracker
+        int survived = runTurnCombat(playerName, &playerHp, playerMaxHp, playerAtk, &healsLeft,enemyName, &enemyHp, enemyAtk);
+        //loss condition
         if (!survived) {
             printf("\nYou were killed in %s!\n", curr->code);
             break;
@@ -180,7 +200,7 @@ int playDungeon(Tombstone **tombstones, int dungeonSize, char *playerName, size_
 
         tombstones[i]->valid = 0;
         roomsCleared++;
-
+        //wait for player input to advance the room
         if (i + 1 < dungeonSize) {
             waitForContinue();
         }
@@ -189,16 +209,19 @@ int playDungeon(Tombstone **tombstones, int dungeonSize, char *playerName, size_
     return roomsCleared;
 }
 
+//makes dungeon size tombstone with room array and array size
 Tombstone **createTombstones(Room **roomArray, int arraySize, int dungeonSize) {
     if (roomArray == NULL || arraySize <= 0 || dungeonSize <= 0) {
         return NULL;
     }
 
+    //alloctes space for tombstone
     Tombstone **tombstones = malloc((size_t)dungeonSize * sizeof(*tombstones));
     if (tombstones == NULL) {
         return NULL;
     }
 
+    //increment the tombstone
     for (int i = 0; i < dungeonSize; i++) {
         tombstones[i] = malloc(sizeof(*tombstones[i]));
         if (tombstones[i] == NULL) {
@@ -209,7 +232,9 @@ Tombstone **createTombstones(Room **roomArray, int arraySize, int dungeonSize) {
             return NULL;
         }
 
+
         tombstones[i]->room = roomArray[i % arraySize];
+        //makes room active
         tombstones[i]->valid = 1;
     }
 

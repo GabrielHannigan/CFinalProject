@@ -50,6 +50,7 @@ Room **readRoomFile(const char *filename, int *size) {
         return NULL;
     }
 
+    //file management read onlu
     FILE *file = fopen(filename, "r");
     if (file == NULL) {
         return NULL;
@@ -58,34 +59,41 @@ Room **readRoomFile(const char *filename, int *size) {
     int capacity = 4;
     int count = 0;
 
-
+//mallocing capacity of needed rooms
 Room **rooms = malloc(capacity * sizeof(*rooms));
     if (rooms == NULL) {
         fclose(file);
         return NULL;
     }
 
+    //declare space for varaibles
     char line[512];
     char name[256] = "";
     char code[64] = "";
     char desc[512] = "";
 
+    //while loop to clean loaded data
     while (fgets(line, sizeof(line), file) != NULL) {
+        //strip loaded lines
         line[strcspn(line, "\r\n")] = '\0';
+        //make a dictionary essentially at first colon
         char *colon = strchr(line, ':');
         if (colon != NULL) {
             *colon = '\0';
             char *key = line;
             char *value = colon + 1;
 
+            //skip leading spaces and tabs
             while (*value == ' ' || *value == '\t') {
                 value++;
             }
 
+            //check for if lowercase key
             for (int j = 0; key[j] != '\0'; j++) {
                 key[j] = tolower((unsigned char)key[j]);
             }
 
+            //store value in named buffers
             if (strstr(key, "name") != NULL) {
                 strncpy(name, value, sizeof(name) - 1);
                 name[sizeof(name) - 1] = '\0';
@@ -97,13 +105,16 @@ Room **rooms = malloc(capacity * sizeof(*rooms));
                 desc[sizeof(desc) - 1] = '\0';
             }
         }
-
+    //use values to make a rooom
     if (name[0] != '\0' && code[0] != '\0' && desc[0] != '\0') {
             
+    //doubles room array     
     if (count >= capacity) {
         capacity *= 2;
                 
+    //resize to temp pointer    
     Room **temp = realloc(rooms, capacity * sizeof(*temp));
+        //if realloc fails free rooms
         if (temp == NULL) {
         for (int i = 0; i < count; i++) {
             free(rooms[i]);
@@ -115,6 +126,7 @@ Room **rooms = malloc(capacity * sizeof(*rooms));
     rooms = temp;
             }
 
+            //heap malloc room struct
             Room *room = malloc(sizeof(*room));
             if (room == NULL) {
                 for (int i = 0; i < count; i++) {
@@ -125,15 +137,18 @@ Room **rooms = malloc(capacity * sizeof(*rooms));
                 return NULL;
             }
 
+            //take temp buffers and pop room
             strcpy(room->name, name);
             strcpy(room->code, code);
             strcpy(room->desc, desc);
 
+            //sets pointers to null
             room->North = NULL;
             room->East = NULL;
             room->South = NULL;
             room->West = NULL;
 
+            //append rooms and move count pointer to prep for next room
             rooms[count] = room;
             count++;
 
@@ -189,11 +204,11 @@ void printDungeon(Room *startRoom) {
     int index = 1;
     //display room details while there is a room to display
     while (current != NULL) {
-        printf("\033[0;32mRoom %d:\n", index++);
-        printf("\033[0;36mName: %s\n", current->name);
-        printf("\033[0;36mCode: %s\n", current->code);
-        printf("\033[0;33mDesc: %s\n", current->desc);
-        printf("\033[0;34m--------------------\n");
+        printf("%sRoom %d:%s\n", AC_GREEN, index++, AC_NORMAL);
+        printf("%sName: %s%s\n", current->name, AC_CYAN, AC_NORMAL);
+        printf("%sCode: %s%s\n", current->code, AC_CYAN, AC_NORMAL);
+        printf("%sDesc: %s%s\n", current->desc, AC_YELLOW, AC_NORMAL);
+        printf("%s--------------------%s\n", AC_BLUE, AC_NORMAL);
         
         //moves to next room 
         current = current->East;
